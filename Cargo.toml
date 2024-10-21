@@ -8,7 +8,7 @@ build = "build.rs"
 # Control + A, c リズミカルにするとqemuが終了できる
 
 [dependencies]
-rvv-asm = "0.2.1"
 riscv = "0.11.1"
 riscv-rt = "0.12.2"
 riscv-rt-macros = "0.2.1"
+
