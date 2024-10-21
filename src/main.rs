@@ -40,33 +40,21 @@ pub unsafe extern "C" fn _entry() {
 
     //trapをシステムyレジスタに登録
     let addr_trap_entry = vec_trap_entry as usize;
-
     stvec::write(addr_trap_entry, TrapMode::Vectored);
-    unsafe {
-        //asm!("csrw stvec, {addr_trap_entry}", addr_trap_entry = in(reg) addr_trap_entry);
-    };
+
     main();
 }
 
 #[no_mangle]
-fn main() {
-    //println!("init timer");
-    //let sepc = sepc::read();
-    //println!("sepc: {:x}", sepc);
-
-    //println!("spawn IDLE_PROC");
-
-   
+fn main() {   
 
     unsafe {
         IDLE_PROC = proc::Process::new(idle_task);
         CURRENT_PROC = IDLE_PROC;
     }
-    //println!("spawn task_a");
+
     proc::Process::new(task_a);
-    //println!("spawn task_b");
     proc::Process::new(task_b);
-    // println!("main loop");
 
     init_timer();
 
@@ -77,12 +65,10 @@ fn main() {
     
    
 
-   // yield_();
-
-    //
     unsafe {
         //asm!("unimp")
     }
+    
     yield_();
     shutdown();
 }
@@ -93,8 +79,7 @@ fn task_a() {
     println!("starting process A\n");
     loop {
         println!("A: {}",i.to_string());
-        //yield_();
-        for _ in 0..400000000 {
+        for _ in 0..100000000 {
             unsafe { asm!("nop") }
         }
         i+=1;
@@ -108,8 +93,7 @@ fn task_b() {
 
     loop {
         println!("B: {}",i.to_string());
-        //yield_();
-        for _ in 0..400000000 {
+        for _ in 0..100000000 {
             unsafe { asm!("nop") }
         }
         i+=1;

@@ -1,4 +1,4 @@
-use riscv::register::{mcause, scause, sepc, sie, sip, stval, stvec, time};
+use riscv::register::{mcause, scause, sepc, sie, sip, sstatus, stval, stvec, time};
 
 use crate::{interrupt::*, println, proc::yield_};
 use core::arch::{asm, global_asm,naked_asm};
@@ -127,11 +127,10 @@ pub extern "C" fn print_trap() {
 
 #[no_mangle]
 pub unsafe extern "C" fn timer_trap() {
+    //println!("{:?}",sstatus::read());
     init_timer();
-    unsafe {
-        sie::set_stimer();
-        riscv::interrupt::supervisor::enable();
-    }
+    riscv::interrupt::supervisor::enable();
+    //println!("{:?}",sstatus::read());
     yield_();
 }
 
@@ -141,8 +140,7 @@ pub unsafe extern "C" fn handle_trap() {
 
     let is_interrupt = scause.is_interrupt();
     let is_exception = scause.is_exception();
-    //let spec = sepc::read();
-    //println!("handle_trap");
+
     if is_exception  {
         panic!("{:?}", scause.cause());
         
