@@ -27,15 +27,7 @@ pub struct Context {
     s10:u64,
     s11:u64,
 }
-/* 
-#[no_mangle]
-pub unsafe fn get_context() -> *const Context {
-    let ctxp: *const Context;
 
-    
-
-    ctxp
-}*/
 
 
 
@@ -51,7 +43,8 @@ pub struct Process {
     pub pid: usize,
     pub state: State,
     pub sp: usize,
-    pub stack: [u8; 4098],
+    pub page_table: *const usize,
+    pub stack: [u8; 8192],
 }
 
 ///コンテキストスイッチ
@@ -61,36 +54,45 @@ pub extern "C" fn switch_context(prev_sp: *mut usize, next_sp: *const usize) {
     //認識としてはspのアドレスに状態を保存して引き出している。
     unsafe {
         naked_asm!(
-            "addi sp, sp, -13 * 8",
+            "addi sp, sp, -15 * 8",
             "sd ra,  0  * 8(sp)",   //raをspの0に代入
-            "sd s0,  1  * 8(sp)",
-            "sd s1,  2  * 8(sp)",
-            "sd s2,  3  * 8(sp)",
-            "sd s3,  4  * 8(sp)",
-            "sd s4,  5  * 8(sp)",
-            "sd s5,  6  * 8(sp)",
-            "sd s6,  7  * 8(sp)",
-            "sd s7,  8  * 8(sp)",
-            "sd s8,  9  * 8(sp)",
-            "sd s9,  10 * 8(sp)",
-            "sd s10, 11 * 8(sp)",
-            "sd s11, 12 * 8(sp)",
+            "sd gp,  1  * 8(sp)",
+            "sd tp,  2  * 8(sp)",  
+            "sd s0,  3  * 8(sp)",
+            "sd s1,  4  * 8(sp)",
+            "sd s2,  5  * 8(sp)",
+            "sd s3,  6  * 8(sp)",
+            "sd s4,  7  * 8(sp)",
+            "sd s5,  8  * 8(sp)",
+            "sd s6,  9  * 8(sp)",
+            "sd s7,  10  * 8(sp)",
+            "sd s8,  11  * 8(sp)",
+            "sd s9,  12 * 8(sp)",
+            "sd s10, 13 * 8(sp)",
+            "sd s11, 14 * 8(sp)",
+
+            //"csrr    a0, sepc",
+            //"sd      a2, 0(sp)",
+
             "sd sp, (a0)",  //spを関数引数レジスタに代入
             "ld sp, (a1)",  //spを関数戻り値レジスタに代入
+
             "ld ra,  0  * 8(sp)",
-            "ld s0,  1  * 8(sp)",
-            "ld s1,  2  * 8(sp)",
-            "ld s2,  3  * 8(sp)",
-            "ld s3,  4  * 8(sp)",
-            "ld s4,  5  * 8(sp)",
-            "ld s5,  6  * 8(sp)",
-            "ld s6,  7  * 8(sp)",
-            "ld s7,  8  * 8(sp)",
-            "ld s8,  9  * 8(sp)",
-            "ld s9,  10 * 8(sp)",
-            "ld s10, 11 * 8(sp)",
-            "ld s11, 12 * 8(sp)",
-            "addi sp, sp, 13 * 8",
+            "sd gp,  1  * 8(sp)",
+            "sd tp,  2  * 8(sp)", 
+            "ld s0,  4  * 8(sp)",
+            "ld s1,  5  * 8(sp)",
+            "ld s2,  6  * 8(sp)",
+            "ld s3,  7 * 8(sp)",
+            "ld s4,  7  * 8(sp)",
+            "ld s5,  8  * 8(sp)",
+            "ld s6,  9  * 8(sp)",
+            "ld s7,  10  * 8(sp)",
+            "ld s8,  11  * 8(sp)",
+            "ld s9,  12 * 8(sp)",
+            "ld s10, 13 * 8(sp)",
+            "ld s11, 14 * 8(sp)",
+            "addi sp, sp, 15 * 8",
             "ret",
         )
     }
@@ -98,7 +100,7 @@ pub extern "C" fn switch_context(prev_sp: *mut usize, next_sp: *const usize) {
 
 impl Process {
     /// プロセスの作成
-    pub fn new(pc: fn()) -> *mut Process {
+    pub fn new(pc:extern "C"  fn()) -> *mut Process {
         //pidに使う変数の初期化
         let mut i: usize = 0;
         //空いているプロセスのポインタを入れる変数の初期化
@@ -129,16 +131,17 @@ impl Process {
             let _proc = &mut *proc;
 
             //プロセスのスタック領域の最後のポインタを取得
-            let mut sp = _proc.stack.as_mut_ptr().add(_proc.stack.len() - 1) as *mut usize;
+            let mut sp: *mut usize = _proc.stack.as_mut_ptr().add(_proc.stack.len()) as *mut usize;
 
             //println!("pc pointer: {:x}", pc as u64);
             // スタックを13個のレジスタ分確保し初期化
 
-            for _ in 0..12 {
+            for _ in 0..14 {
                 sp = sp.offset(-1);
                 ptr::write_volatile(sp, 0);
             }
 
+            
             sp = sp.offset(-1);
             //*sp = pc as usize;
             ptr::write_volatile(sp, pc as usize);
@@ -170,7 +173,8 @@ impl Process {
             pid: 0,
             state: State::UNUSED,
             sp: 0,
-            stack: [0; 4098],
+            page_table:core::ptr::null(),
+            stack: [0; 8192],
         }
     }
 }
@@ -251,7 +255,7 @@ pub fn yield_() {
 
         
         //スタックのポインタを
-        let ptr = (*next).stack.as_mut_ptr().add((*next).stack.len() - 1) as *mut usize;
+        let ptr = (*next).stack.as_mut_ptr().add((*next).stack.len() ) as *mut usize;
 
         //スタックのポインタをレジスタsscratchへ書き込み
         asm!("csrw sscratch, {ptr}",ptr = in(reg) ptr,options( nostack, preserves_flags));

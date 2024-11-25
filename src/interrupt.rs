@@ -1,5 +1,5 @@
 use core::arch::asm;
-const TIMER_INTERVAL: u64 = 1000000;
+const TIMER_INTERVAL: u64 = 5000000;
 use riscv::register::time;
 
 #[no_mangle]

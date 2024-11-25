@@ -1,8 +1,5 @@
 use core::arch::asm;
 
-use alloc::string::ToString;
-
-
 #[macro_export]
 macro_rules! print {
     ($($arg:tt)*) => ({
@@ -43,7 +40,7 @@ impl core::fmt::Write for Writer {
             
             match error {
                 0 => (),
-                _ => panic!(""),
+                _ => panic!("{value}"),
             };
             
             
