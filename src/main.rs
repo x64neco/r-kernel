@@ -236,17 +236,22 @@ fn vu8() {
 
     println!("Result: {:?}", result);
 
-    let vector1:alloc::vec::Vec<u8> = (0..128).collect();
+    //let vector1:alloc::vec::Vec<u8> = (0..128).collect();
+
+
+    /*  Gray Scale */
+    let mut vector1 = alloc::vec::Vec::with_capacity(129);
+    for i in 0..32 {
+        vector1.push(i as u8);
+        vector1.push(i as u8);
+        vector1.push(i as u8);
+    } 
     
     let w_r = 77;
     let w_g = 150;
     let w_b = 29;
 
-    let w_r = 1;
-    let w_g = 1;
-    let w_b = 1;
-
-    let vector_length = vector1.len() as u32;
+    let vector_length = vector1.len();
 
     let mut result4 = vec![0u16;32];
     let mut result5 = vec![0u16;32];
@@ -265,7 +270,9 @@ fn vu8() {
             "vwmaccu.vx v2, {w_b}, v10",
 
             "vsetvli x0, x0, e16, m1, ta, ma", //16bitモード切り替え
-            "vse16.v v2, ({r4})",
+            "vsrl.vi v1, v2, 8",//右シフト8bit
+            "vse16.v v1, ({r4})",
+
             vl = in(reg) vector_length,
             v1 = in(reg) vector1.as_ptr(),
 
@@ -275,25 +282,29 @@ fn vu8() {
             w_g = in(reg) w_g,
             w_b = in(reg) w_b,
 
-            //in(reg) result2.as_mut_ptr(),
-            //in(reg) result3.as_mut_ptr(),
         );
     }
-
-
-
-    //println!("Result1: {:?}", result1);
-    //println!("Result2: {:?}", result2);
-    //println!("Result3: {:?}", result3);
     println!("");
     println!("Result4: {:?}", result4);
-    println!("");
-    println!("Result5: {:?}", result5);
-    println!("");
-    println!("Result6: {:?}", result6);
+
+    /* Edge */
+    let gap = 5;
+    unsafe {
+        asm!(
+            "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
+            
+            
+            vl = in(reg) vector_length,
+        );
+    }
+        
 
 }
 
+
+fn rg() {
+
+}
 
 
 #[no_mangle]
@@ -305,3 +316,4 @@ extern "C" fn idle_task() {
         //unsafe { asm!("nop") }
     }
 }
+
