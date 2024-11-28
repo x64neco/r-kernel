@@ -11,7 +11,7 @@ asm = "rustc --release -- --emit asm"
 runner = """
 qemu-system-riscv64 \
 -machine virt \
--cpu rv64,v=true,vlen=512 \
+-cpu rv64,v=true,vlen=128 \
 -bios default \
 -nographic \
 -serial mon:stdio \
