@@ -215,7 +215,29 @@ fn vi32() {
 */
 
 fn vu8() {
+    unsafe {
+        let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
+        let vector1 = vec![255u8,0,255,0,255,0,255];
+        let vector2 = vec![0u8,255,0,255,0,255,0];
+        let vector_length = vector1.len();
+        asm!(
+            "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
+            "vle8.v v1, ({p0})",
+            "vle8.v v2, ({p1})",
+            "vmsgtu.vv v0, v2, v1",
+            "vmerge.vvm v30, v1, v2, v0",
+            vl = in(reg) vector_length,
+            p0 = in(reg) vector1.as_ptr(),
+            p1 = in(reg) vector2.as_ptr(),
+        );
 
+        asm!(
+            "vse8.v v30, ({r4})",
+            r4 = in(reg) r.as_mut_ptr(),
+        );
+
+        println!("v22: {:?}", r);
+    }
 
 
     let vector1 = vec![10u8, 2, 3];
@@ -239,7 +261,7 @@ fn vu8() {
         );
     }
 
-    println!("Result: {:?}", result);
+    //println!("Result: {:?}", result);
 
     //let vector1:alloc::vec::Vec<u8> = (0..128).collect();
 
@@ -261,7 +283,7 @@ fn vu8() {
     let mut result5 = vec![0u16; 32];
     let mut result6 = vec![0u16; 32];
 
-    println!("Result4: {:?}", vector1);
+    //println!("Result4: {:?}", vector1);
     //v31まで使える。
 
     unsafe {
@@ -290,15 +312,14 @@ fn vu8() {
         );
     }
     println!("");
-    println!("Result4: {:?}", result4);
+    //println!("Result4: {:?}", result4);
 
     /* Edge */
     let gap = 5;
 
-
     let p0: alloc::vec::Vec<u8> = vec![
-        0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255,
-        0, 255, 0, 255, 0, 255, 0, 255,
+        0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0,
+        255, 0, 255, 0, 255, 0, 255,
     ];
     let p1: alloc::vec::Vec<u8> = vec![
         255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0,
@@ -308,52 +329,35 @@ fn vu8() {
     let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
 
     let vector_length = 16;
-    
+
     //load
     unsafe {
         asm!(
             "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
 
-            "vle8.v v0, ({p0})",
-            "vle8.v v1, ({p1})",
-            "vle8.v v2, ({p0})",
+            "vle8.v v1, ({p0})",
+            "vle8.v v2, ({p1})",
+            "vle8.v v3, ({p0})",
 
-            "vle8.v v3, ({p1})",
-            "vle8.v v4, ({p0})",
-            "vle8.v v5, ({p1})",
+            "vle8.v v4, ({p1})",
+            "vle8.v v5, ({p0})",
+            "vle8.v v6, ({p1})",
 
-            "vle8.v v6, ({p0})",
-            "vle8.v v7, ({p1})",
-            "vle8.v v8, ({p0})",
-            
+            "vle8.v v7, ({p0})",
+            "vle8.v v8, ({p1})",
+            "vle8.v v9, ({p0})",
+
             vl = in(reg) vector_length,
             p0 = in(reg) p0.as_ptr(),
             p1 = in(reg) p1.as_ptr(),
 
         );
 
-
-
-        asm!(
-            "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
-            "vmseq.vv v21, v1, v1",
-            vl = in(reg) vector_length,
-        );
-
-        
-
-        asm!(
-            "vse8.v v21, ({r4})",
-            r4 = in(reg) r.as_mut_ptr(),
-        );
-    
-        println!("v21: {:?}", r);
-
         //v1~31レジスタをrodcell_groupがもう一回動かした時に上書きしてる(例v10は上書きされている)
-        rodcell_group::<0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 31>(5);
-        rodcell_group::<0, 0, 1, 2, 3, 4, 5, 6, 7, 9, 30>(5);
-        rodcell_group::<7, 7, 8, 4, 5, 6, 1, 2, 3, 9, 29>(5);
-        rodcell_group::<1, 1, 3, 2, 4, 6, 5, 5, 7, 9, 28>(5);
+        rodcell_group::<0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 31>(5);
+        rodcell_group::<0, 0, 1, 2, 3, 4, 5, 6, 7, 10, 30>(5);
+        rodcell_group::<7, 7, 8, 4, 5, 6, 1, 2, 3, 10, 29>(5);
+        rodcell_group::<1, 1, 3, 2, 4, 6, 5, 5, 7, 10, 28>(5);
 
         asm!(
             "vse8.v v28, ({r4})",
@@ -362,53 +366,31 @@ fn vu8() {
 
         println!("途中: {:?}", r);
 
-        rodcell_group_or::<31,30,29,28,31>();
+        rodcell_group_or::<31, 30, 29, 28, 31>();
 
+        rodcell_group::<5, 5, 8, 2, 4, 7, 1, 3, 6, 10, 30>(5);
+        rodcell_group::<0, 0, 3, 1, 4, 6, 2, 5, 7, 10, 29>(5);
+        rodcell_group::<0, 3, 6, 1, 4, 7, 2, 5, 8, 10, 28>(5);
+        rodcell_group::<3, 3, 6, 0, 4, 7, 1, 5, 8, 10, 27>(5);
+        rodcell_group_or::<30, 29, 28, 27, 30>();
 
-        rodcell_group::<5, 5, 8, 2, 4, 7, 1, 3, 6, 9, 30>(5);
-        rodcell_group::<0, 0, 3, 1, 4, 6, 2, 5, 7, 9, 29>(5);
-        rodcell_group::<0, 3, 6, 1, 4, 7, 2, 5, 8, 9, 28>(5);
-        rodcell_group::<3, 3, 6, 0, 4, 7, 1, 5, 8, 9, 27>(5);
-        rodcell_group_or::<30,29,28,27,30>();
+        rodcell_group::<2, 2, 5, 1, 4, 8, 0, 3, 7, 10, 29>(5);
+        rodcell_group::<1, 1, 5, 0, 4, 8, 3, 3, 7, 10, 28>(5);
+        rodcell_group::<1, 1, 2, 0, 4, 5, 3, 7, 8, 10, 27>(5);
+        rodcell_group::<6, 6, 7, 3, 4, 8, 0, 1, 5, 10, 26>(5);
+        rodcell_group_or::<29, 28, 27, 26, 29>();
 
-        rodcell_group::<2,2, 5, 1, 4, 8, 0, 3, 7,  9, 29>(5);
-        rodcell_group::<1, 1, 5, 0, 4, 8, 3, 3, 7, 9, 28>(5);
-        rodcell_group::<1, 1, 2, 0, 4, 5, 3, 7, 8, 9, 27>(5);
-        rodcell_group::<6, 6, 7, 3, 4, 8, 0, 1, 5, 9, 26>(5);
-        rodcell_group_or::<29,28,27,26,29>();
-
-       asm!(
-        "vor.vv v9, v31, v30",
-        "vor.vv v9, v9, v29",
-        );
-
-
+        asm!("vor.vv v10, v31, v30", "vor.vv v10, v10, v29",);
 
         asm!(
-            "vse8.v v9, ({r4})",
+            "vse8.v v10, ({r4})",
             r4 = in(reg) r.as_mut_ptr(),
         );
 
         println!("結果: {:?}", r);
     }
 
-    unsafe {
-        let mut rr = vec![0u8; 16];
-        let t = vec![255u8;16];
-
-        asm!(
-            "vle8.v v11, ({p0})",
-            "vsaddu.vx v12, v11, {gap}",
-            "vse8.v v12, ({r4})",
-            gap = in(reg) 20,
-            p0 = in(reg) t.as_ptr(),
-            r4 = in(reg) rr.as_mut_ptr(),
-
-        );
-
-        //println!("rrrrrr: {:?}", rr);
-
-    }
+  
     //const_asm_test();
 
     //rc0(5); //v9
@@ -454,8 +436,9 @@ unsafe fn rodcell_group<
      "vsaddu.vx v{max_cg}, v{max_center}, {gap}",
 
      //cmp0 = cmp(min_lr, max_cg) v13
-     "vmsgtu.vv v{cmp0}, v{min_lr}, v{max_cg}",
-    
+     "vmsgtu.vv v0, v{min_lr}, v{max_cg}",
+     "vmerge.vvm v{cmp0}, v{min_lr}, v{max_cg}, v0",
+
      //max_left v14
      "vmaxu.vv v{max_left}, v{arg0}, v{arg1}",
      "vmaxu.vv v{max_left}, v{max_left}, v{arg2}", //v14に上書きは怖い
@@ -468,7 +451,8 @@ unsafe fn rodcell_group<
      "vsaddu.vx v{max_lg}, v{max_cl}, {gap}",
 
      //cmp2 = cmp(min_right, max_lg) v14
-     "vmsgt.vv v{cmp2}, v{min_right}, v{max_lg}",
+     "vmsgt.vv v0, v{min_right}, v{max_lg}",
+     "vmerge.vvm v{cmp2}, v{min_right}, v{max_lg}, v0",
 
      //max_xr v15
      "vmaxu.vv v{max_xr}, v{arg6}, v{arg7}",
@@ -481,7 +465,8 @@ unsafe fn rodcell_group<
      "vsaddu.vx v{max_rg}, v{max_cr}, {gap}",
 
      //cmp1 = cmp(min_left, max_rg);
-     "vmsgt.vv v{cmp1}, v{min_left}, v{max_rg}",
+     "vmsgt.vv v0, v{min_left}, v{max_rg}",
+     "vmerge.vvm v{cmp1}, v{min_left}, v{max_rg}, v0",
 
      //cmp = (cmp0 | cmp1) | cmp2;
      "vor.vv v{output}, v{cmp0}, v{cmp1}",
@@ -526,7 +511,13 @@ unsafe fn rodcell_group<
 }
 ///実実装
 #[inline]
-unsafe fn rodcell_group_or<const arg0: u8, const arg1: u8, const arg2: u8, const arg3: u8, const output: u8>() {
+unsafe fn rodcell_group_or<
+    const arg0: u8,
+    const arg1: u8,
+    const arg2: u8,
+    const arg3: u8,
+    const output: u8,
+>() {
     asm!(
         "vor.vv v{arg1}, v{arg0}, v{arg1}",
         "vor.vv v{arg3}, v{arg2}, v{arg3}",
