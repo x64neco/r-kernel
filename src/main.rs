@@ -217,8 +217,8 @@ fn vi32() {
 fn vu8() {
     unsafe {
         let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
-        let vector1 = vec![255u8,0,255,0,255,0,255];
-        let vector2 = vec![0u8,255,0,255,0,255,0];
+        let vector1: vec::Vec<u8> = (10..16+10).collect();
+        let vector2: vec::Vec<u8> = (5..16+5).collect();
         let vector_length = vector1.len();
         asm!(
             "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
@@ -238,7 +238,6 @@ fn vu8() {
 
         println!("v22: {:?}", r);
     }
-
 
     let vector1 = vec![10u8, 2, 3];
     let vector2 = vec![5u8, 6, 7];
@@ -317,14 +316,8 @@ fn vu8() {
     /* Edge */
     let gap = 5;
 
-    let p0: alloc::vec::Vec<u8> = vec![
-        0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0,
-        255, 0, 255, 0, 255, 0, 255,
-    ];
-    let p1: alloc::vec::Vec<u8> = vec![
-        255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0,
-        255, 0, 255, 0, 255, 0, 255,
-    ];
+    let p0: alloc::vec::Vec<u8> = vec![0; 16];
+    let p1: alloc::vec::Vec<u8> = vec![255; 16];
 
     let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
 
@@ -333,7 +326,7 @@ fn vu8() {
     //load
     unsafe {
         asm!(
-            "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
+            "vsetvli x0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
 
             "vle8.v v1, ({p0})",
             "vle8.v v2, ({p1})",
@@ -354,17 +347,25 @@ fn vu8() {
         );
 
         //v1~31レジスタをrodcell_groupがもう一回動かした時に上書きしてる(例v10は上書きされている)
-        rodcell_group::<0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 31>(5);
-        rodcell_group::<0, 0, 1, 2, 3, 4, 5, 6, 7, 10, 30>(5);
-        rodcell_group::<7, 7, 8, 4, 5, 6, 1, 2, 3, 10, 29>(5);
-        rodcell_group::<1, 1, 3, 2, 4, 6, 5, 5, 7, 10, 28>(5);
+        rodcell_group::<1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 31>(5);
 
+        let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
         asm!(
-            "vse8.v v28, ({r4})",
+            "vse8.v v31, ({r4})",
             r4 = in(reg) r.as_mut_ptr(),
         );
-
         println!("途中: {:?}", r);
+
+        rodcell_group::<1, 1, 2, 3, 4, 5, 6, 7, 8, 10, 30>(5);
+        rodcell_group::<8, 8, 9, 5, 6, 7, 2, 3, 4, 10, 29>(5);
+        rodcell_group::<2, 2, 4, 3, 5, 7, 6, 6, 8, 10, 28>(5);
+
+        // let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
+        // asm!(
+        //     "vse8.v v8, ({r4})",
+        //     r4 = in(reg) r.as_mut_ptr(),
+        // );
+        // println!("途中: {:?}", r);
 
         rodcell_group_or::<31, 30, 29, 28, 31>();
 
@@ -390,7 +391,6 @@ fn vu8() {
         println!("結果: {:?}", r);
     }
 
-  
     //const_asm_test();
 
     //rc0(5); //v9
@@ -399,7 +399,7 @@ fn vu8() {
 
 ///outputの値を+13しても31に超えないように
 /// 実実装
-#[inline]
+
 unsafe fn rodcell_group<
     const arg0: u8,
     const arg1: u8,
@@ -437,7 +437,7 @@ unsafe fn rodcell_group<
 
      //cmp0 = cmp(min_lr, max_cg) v13
      "vmsgtu.vv v0, v{min_lr}, v{max_cg}",
-     "vmerge.vvm v{cmp0}, v{min_lr}, v{max_cg}, v0",
+     "vmerge.vvm v{cmp0}, v{max_cg}, v{min_lr}, v0",
 
      //max_left v14
      "vmaxu.vv v{max_left}, v{arg0}, v{arg1}",
@@ -452,7 +452,7 @@ unsafe fn rodcell_group<
 
      //cmp2 = cmp(min_right, max_lg) v14
      "vmsgt.vv v0, v{min_right}, v{max_lg}",
-     "vmerge.vvm v{cmp2}, v{min_right}, v{max_lg}, v0",
+     "vmerge.vvm v{cmp2}, v{max_lg}, v{min_right}, v0",
 
      //max_xr v15
      "vmaxu.vv v{max_xr}, v{arg6}, v{arg7}",
@@ -465,7 +465,7 @@ unsafe fn rodcell_group<
      "vsaddu.vx v{max_rg}, v{max_cr}, {gap}",
 
      //cmp1 = cmp(min_left, max_rg);
-     "vmsgt.vv v0, v{min_left}, v{max_rg}",
+     "vmsgt.vv v0, v{max_rg}, v{min_left}",
      "vmerge.vvm v{cmp1}, v{min_left}, v{max_rg}, v0",
 
      //cmp = (cmp0 | cmp1) | cmp2;
@@ -499,15 +499,15 @@ unsafe fn rodcell_group<
      cmp1 = const start + 13,
     );
 
-    let mut r: alloc::vec::Vec<u8> = vec![0; 16];
+    // let mut r: alloc::vec::Vec<u8> = vec![0; 16];
 
-    asm!(
-        "vse8.v v{n}, ({r4})",
-        n = const start + 5,
-        r4 = in(reg) r.as_mut_ptr(),
-    );
+    // asm!(
+    //     "vse8.v v{n}, ({r4})",
+    //     n = const start + 9,
+    //     r4 = in(reg) r.as_mut_ptr(),
+    // );
 
-    //println!("cmp0: {:?}", r);
+    // println!("cmp0: {:?}", r);
 }
 ///実実装
 #[inline]
