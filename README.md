@@ -1,13 +1,4 @@
-# r-kernel
 
-# 目的
-ロボットに搭載するOSを開発
-
-# 周辺機器の対応予定
-- MIPI
-- USB
-- Ethernet
-- GPIO
 
 
 # 参考文献
