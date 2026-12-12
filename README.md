@@ -1,13 +1,3 @@
-# Agnus-OS
-
-# 目的
-ロボットに搭載するOSを開発
-
-# 周辺機器の対応
-- MIPI
-- USB
-- Ethernet
-- GPIO
 
 
 # 参考文献
