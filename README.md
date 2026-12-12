@@ -1,4 +1,3 @@
-# Agnus-OS
 
 # 参考文献
 [RISC-V Instruction Set Specifications](https://msyksphinz-self.github.io/riscv-isadoc/html/index.html)
