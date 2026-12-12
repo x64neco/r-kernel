@@ -7,9 +7,8 @@ type RregisterSize = u64;
 use crate::print;
 
 ///BASE+要因ｘ４
-#[naked]
+#[unsafe(naked)]
 #[no_mangle]
-#[repr(align(4))]
 pub unsafe extern "C" fn vec_trap_entry() {
     naked_asm!(
         "j   handle_trap",
@@ -43,9 +42,8 @@ pub unsafe extern "C" fn vec_trap_entry() {
     )
 }
 
-#[naked]
+#[unsafe(naked)]
 #[no_mangle]
-#[repr(align(4))]
 pub unsafe extern "C" fn trap_entry() {
     naked_asm!(
         "csrrw sp, sscratch, sp",
@@ -149,7 +147,7 @@ pub unsafe extern "C" fn timer_trap() {
     //プロセスのコンテキストスイッチ
     yield_();
 
-    //asm!("sret");
+    asm!("sret");
 }
 
 #[no_mangle]
@@ -205,9 +203,8 @@ pub struct TrapFrame {
 
 
 
-#[naked]
+#[unsafe(naked)]
 #[no_mangle]
-#[repr(align(4))]
 pub unsafe extern "C" fn timer_trap_entry() {
     naked_asm!(
         "csrrw sp, sscratch, sp",

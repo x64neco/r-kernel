@@ -1,5 +1,6 @@
 #![no_std]
 #![no_main]
+#![feature(lang_items)]
 #![feature(panic_info_message)]
 #![feature(const_trait_impl)]
 #![feature(naked_functions)]
@@ -9,7 +10,7 @@
 use core::{
     arch::{asm, global_asm},
     borrow::Borrow,
-    ptr,
+    ptr, result,
 };
 mod allocator;
 mod interrupt;
@@ -49,41 +50,46 @@ pub unsafe extern "C" fn _entry() {
     main();
 }
 
+extern "C" {
+    fn loop_count(limit: u64) -> u64;
+}
+
 #[no_mangle]
 fn main() {
-    /*
-    unsafe {
-        IDLE_PROC = proc::Process::new(idle_task);
-        CURRENT_PROC = IDLE_PROC;
-    }
+    // unsafe {
+    //     IDLE_PROC = proc::Process::new(idle_task);
+    //     CURRENT_PROC = IDLE_PROC;
+    // }
 
     //sepc::write(task_a as usize);
 
     unsafe {
-       //asm!("unimp")
+        //asm!("unimp")
     }
 
-    proc::Process::new(task_a);
-    proc::Process::new(task_b);
+    //proc::Process::new(task_a);
+    //proc::Process::new(task_b);
 
-    init_timer();
+    // init_timer();
+
+    // unsafe {
+    //     sie::set_stimer();
+    //     riscv::interrupt::supervisor::enable();
+    // }
+
+    //yield_();
+
+    //vu8();
 
     unsafe {
-        sie::set_stimer();
-        riscv::interrupt::supervisor::enable();
+        let result = loop_count(10); // limit=10
+        println!("{}", result);
     }
-
-    yield_();
-    */
-
-    vu8();
-
     shutdown();
 }
 
 ///割り込み前のpsに飛んでるからprintlnが起点
 #[no_mangle]
-#[repr(align(4))]
 extern "C" fn task_a() {
     let mut i = 0;
     println!("starting process A");
@@ -92,6 +98,7 @@ extern "C" fn task_a() {
         println!("A: {}", i);
         //println!("A");
         //te();
+        yield_();
 
         for _ in 0..100000000 {
             unsafe { asm!("nop") }
@@ -102,7 +109,6 @@ extern "C" fn task_a() {
 }
 
 #[no_mangle]
-#[repr(align(4))]
 extern "C" fn task_b() {
     println!("starting process B");
     let mut i = 0;
@@ -111,6 +117,7 @@ extern "C" fn task_b() {
     loop {
         println!("B: {}", i);
         //println!("B");
+        yield_();
 
         //te();
 
@@ -122,8 +129,7 @@ extern "C" fn task_b() {
     //println!("end process B");
 }
 
-#[panic_handler]
-#[no_mangle]
+#[lang = "panic_impl"]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
     trap::print_trap();
     println!("{:?}", _info);
@@ -134,7 +140,7 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
 }
 
 #[no_mangle]
-fn shutdown() {
+extern "C" fn shutdown() {
     unsafe {
         asm!(
             "ecall",
@@ -217,8 +223,8 @@ fn vi32() {
 fn vu8() {
     unsafe {
         let mut r: alloc::vec::Vec<u8> = vec![0u8; 16];
-        let vector1: vec::Vec<u8> = (10..16+10).collect();
-        let vector2: vec::Vec<u8> = (5..16+5).collect();
+        let vector1: vec::Vec<u8> = (10..16 + 10).collect();
+        let vector2: vec::Vec<u8> = (5..16 + 5).collect();
         let vector_length = vector1.len();
         asm!(
             "vsetvli t0, {vl}, e8, m1, ta, ma",//8bitモード切り替え
@@ -638,10 +644,10 @@ fn const_asm_test() {
 }
 
 #[no_mangle]
-#[repr(align(4))]
 extern "C" fn idle_task() {
     println!("idle");
     loop {
+
         // 何もしない、または低優先度のタスクを実行
         //unsafe { asm!("nop") }
     }

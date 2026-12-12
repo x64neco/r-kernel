@@ -48,7 +48,7 @@ pub struct Process {
 }
 
 ///コンテキストスイッチ
-#[naked]
+#[unsafe(naked)]
 #[no_mangle]
 pub extern "C" fn switch_context(prev_sp: *mut usize, next_sp: *const usize) {
     //認識としてはspのアドレスに状態を保存して引き出している。
@@ -78,8 +78,8 @@ pub extern "C" fn switch_context(prev_sp: *mut usize, next_sp: *const usize) {
             "ld sp, (a1)",  //spを関数戻り値レジスタに代入
 
             "ld ra,  0  * 8(sp)",
-            "sd gp,  1  * 8(sp)",
-            "sd tp,  2  * 8(sp)", 
+            "ld gp,  1  * 8(sp)",
+            "ld tp,  2  * 8(sp)", 
             "ld s0,  4  * 8(sp)",
             "ld s1,  5  * 8(sp)",
             "ld s2,  6  * 8(sp)",

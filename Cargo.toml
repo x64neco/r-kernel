@@ -12,3 +12,5 @@ riscv = "0.11.1"
 riscv-rt = "0.12.2"
 riscv-rt-macros = "0.2.1"
 
+[build-dependencies]
+cc = "1.0"
